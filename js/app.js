@@ -9,6 +9,7 @@ import { quoteFor } from "./quotes.js";
 import { createJournal } from "./journal.js";
 import { createTimer } from "./timer.js";
 import { createOnePercent } from "./onepercent.js";
+import { dayScore, trend, sparkline, STATUS, WINS } from "./score.js";
 
 /* ================= Grundlagen ================= */
 const $ = id => document.getElementById(id);
@@ -45,7 +46,8 @@ function blankDay(date) {
   return { date, grateful: ["", ""], forward: ["", ""], focus: { text: "", done: false },
     cream: list(2), cherries: list(4), more: list(3), habit: false, relax: list(2), appts: "", ideas: "", slots: {},
     affirm: ["", ""], moods: [], moodOther: "", weight: "", fitness: list(5),
-    meals: { breakfast: "", lunch: "", dinner: "", snack: "" }, water: 0, selfRating: null, reflection: "" };
+    meals: { breakfast: "", lunch: "", dinner: "", snack: "" }, water: 0, selfRating: null, reflection: "",
+    wins: Array.from({ length: WINS }, () => "") };
 }
 function normDay(x, date) {
   const b = blankDay(date);
@@ -57,6 +59,7 @@ function normDay(x, date) {
   out.meals = Object.assign(blankDay(date).meals, x.meals || {});
   out.moods = Array.isArray(x.moods) ? x.moods : [];
   ["grateful", "forward", "affirm"].forEach(k => { out[k] = [0, 1].map(i => (x[k] || [])[i] || ""); });
+  out.wins = Array.from({ length: WINS }, (_, i) => (Array.isArray(x.wins) ? x.wins[i] : "") || "");
   out.focus = Object.assign({ text: "", done: false }, x.focus || {});
   out.slots = x.slots && typeof x.slots === "object" ? x.slots : {};
   return out;
@@ -203,7 +206,7 @@ $("dayView").addEventListener("click", e => {
   if (m) { const v = m.dataset.mood; day.moods = day.moods.includes(v) ? day.moods.filter(x => x !== v) : [...day.moods, v]; }
   if (w) { const n = +w.dataset.water; day.water = day.water === n ? n - 1 : n; }
   if (r) { const n = +r.dataset.rate; day.selfRating = day.selfRating === n ? null : n; }
-  paintReflection(); queueSave("day");
+  paintReflection(); if (r) paintKurs(); queueSave("day");
 });
 function paintReflection() {
   $("moods").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(day.moods.includes(b.dataset.mood))));
@@ -438,6 +441,10 @@ function decorateDay() {
   $("todoCount").textContent = tasks.length ? `${tasksDone} / ${tasks.length}` : "";
   const journal = [...day.grateful, ...day.forward, ...day.affirm];
   $("journalCount").textContent = `${journal.filter(x => x.trim()).length} von ${journal.length} ausgefüllt`;
+  const winsN = day.wins.filter(x => x.trim()).length;
+  $("winsCount").textContent = `${winsN} / ${WINS}`;
+  $("winsBox").classList.toggle("full", winsN >= WINS);
+  paintKurs();
   renderLoad();
   renderAreas();
   positionHandle();
@@ -1052,9 +1059,59 @@ async function loadDate(date, silent) {
   if (!w && meta.habitNames && meta.habitNames.some(Boolean)) week.habits = habitsFromNames(meta.habitNames);
   $("datePick").value = date;
   renderAll();
+  loadKurs();
   if (asanaData.tasks.length && view === "todos") renderAsana();
   if (!silent) setStatus(d ? "Geladen" : "Neuer Tag");
   loadCalendar();
+}
+
+/* ================= 1 %-Kurs ================= */
+// Verlauf der letzten 37 Tage (Tage und Wochen); der angezeigte Tag selbst kommt live aus `day`/`week`.
+let kurs = { end: null, days: {}, weeks: {} };
+async function loadKurs() {
+  const end = current, from = addDays(end, -36);
+  try {
+    const [ds, ws] = await Promise.all([store.range("days", from, end), store.range("weeks", mondayOf(from), mondayOf(end))]);
+    if (end !== current) return;
+    kurs = { end, days: ds || {}, weeks: ws || {} };
+  } catch (e) { console.error(e); if (end === current) kurs = { end, days: {}, weeks: {} }; }
+  paintKurs();
+}
+const fmt0 = v => v == null ? "–" : Math.round(v).toLocaleString("de-CH");
+function paintKurs() {
+  const host = $("kurs"); if (!host) return;
+  if (kurs.end !== current) { host.innerHTML = `<p class="sub">Verlauf wird geladen …</p>`; $("kursInfo").textContent = ""; return; }
+  const scores = {};
+  for (let i = 0; i < 37; i++) {
+    const d = addDays(current, i - 36), mon = mondayOf(d);
+    const raw = d === current ? day : kurs.days[d];
+    const w = mon === week.monday ? week : kurs.weeks[mon];
+    const r = raw ? dayScore({ ...raw, date: d }, w) : null;
+    scores[d] = r ? r.score : null;
+  }
+  const now = dayScore(day, week), t = trend(scores, current, todayIso()), st = STATUS[t.status];
+  const relTxt = t.rel == null ? "" : `${t.rel >= 0 ? "+" : "−"}${Math.abs(t.rel * 100).toLocaleString("de-CH", { maximumFractionDigits: 1 })} %`;
+  const parts = (now ? now.parts : []).map(p => {
+    const dt = now.detail, txt = { habits: `${dt.habits[0]} / ${dt.habits[1]}`, tasks: `${dt.tasks[0]} / ${dt.tasks[1]}`, rating: `${dt.rating ?? "–"} / 10`, wins: `${dt.wins ?? 0} / ${WINS}` }[p.id];
+    return p.value == null
+      ? `<li class="off"><span>${p.name}</span><span class="sub">zählt heute nicht</span><span class="bar"><i style="width:0"></i></span></li>`
+      : `<li><span>${p.name} <small class="sub">${Math.round(p.share * 100)} %</small></span><span>${txt}</span><span class="bar"><i style="width:${Math.round(p.value * 100)}%"></i></span></li>`;
+  }).join("");
+  const isToday = current === todayIso();
+  const hint = t.missedTwice ? `<p class="op-warn">Gestern und vorgestern fehlt ein Eintrag. Nie zweimal hintereinander auslassen: Heute reicht schon eine Kleinigkeit.</p>`
+    : t.target != null ? `<p class="sub">1 %-Ziel: Halte den 7-Tage-Schnitt bei <b>${fmt0(t.target)}</b> oder höher (1 % über deinem Schnitt der 30 Tage davor).</p>`
+    : `<p class="sub">Trage ein paar Tage lang Gewohnheiten, Aufgaben, Selbsteinschätzung und Erfolge ein. Dann zeigt der Kurs, ob du dich verbesserst.</p>`;
+  host.innerHTML =
+    `<div class="op-grid">` +
+      `<div class="op-tile"><span class="k">Tageswert${isToday ? " heute" : ""}</span><b>${now ? now.score : "–"}</b><small>von 100</small></div>` +
+      `<div class="op-tile op-${st.cls}"><span class="k">7-Tage-Schnitt</span><b>${fmt0(t.a7)}</b><small>${t.aPrev != null ? `vorher ${fmt0(t.aPrev)}${relTxt ? ` · ${relTxt}` : ""}` : `${t.n7} von 7 Tagen erfasst`}</small><span class="op-pill">${st.text}</span></div>` +
+      `<div class="op-tile"><span class="k">Serie</span><b>${t.streak}</b><small>${t.streak === 1 ? "Tag" : "Tage"} in Folge erfasst</small></div>` +
+    `</div>` +
+    sparkline(t) +
+    (parts ? `<ul class="op-parts">${parts}</ul>` : `<p class="sub">Für ${isToday ? "heute" : "diesen Tag"} ist noch nichts erfasst. Hake Gewohnheiten und Aufgaben ab, bewerte den Tag und notiere deine Erfolge.</p>`) +
+    hint;
+  $("kursInfo").textContent = now ? `${now.score} · ${st.text.split(":")[0]}` : st.text.split(":")[0];
+  $("kursBox").dataset.status = t.status;
 }
 
 /* ================= Export / Import ================= */

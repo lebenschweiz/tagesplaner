@@ -416,14 +416,14 @@ select,input[type=date]{font:inherit;color:var(--ink);background:var(--sheet);bo
 
 /* Ziele */
 .chip.late{background:color-mix(in srgb,var(--warn) 18%,var(--sheet));border-color:transparent}
-.gl-new{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px 12px;align-items:center}
+.gl-new{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:8px 12px;align-items:center}
 .gl-new label{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13.5px;white-space:nowrap}
 @media (max-width:760px){.gl-new{grid-template-columns:minmax(0,1fr)}.gl-new label{white-space:normal;flex-wrap:wrap}.gl-new .btn{justify-content:center}}
 .gl-tree{display:grid;gap:10px}
 .gl-node{display:grid;gap:4px;min-width:0}
 .gl-node.lvl-year>.gl-row input[type=text]{font-weight:600;font-size:16px}
 .gl-kids{display:grid;gap:6px;margin-left:14px;padding-left:12px;border-left:2px solid var(--gold-soft)}
-.gl-row{display:grid;grid-template-columns:18px 20px auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
+.gl-row{display:grid;grid-template-columns:18px 20px auto auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
 .gl-row select{font-size:12.5px;padding:3px 4px}
 .gl-row input[type=date]{font-size:13px;padding:3px 6px}
 .gl-fold{border:0;background:transparent;color:var(--muted);padding:0;width:18px;font-size:13px}
@@ -782,3 +782,40 @@ select,input[type=date]{font:inherit;color:var(--ink);background:var(--sheet);bo
 .op-go span{font-size:13px;color:var(--muted)}
 .op-src{text-align:center;font-size:12px}
 @media (max-width:600px){.op-chart text{font-size:22px}.op-chart .op-up,.op-chart .op-down{stroke-width:5}.op-sec{padding:16px}}
+
+/* Prioritäten A, B, C */
+.gl-prio-sel{font-weight:600}
+.gl-prio-sel.p-A,.gl-prio.p-A{color:var(--sheet);background:var(--gold);border-color:var(--gold)}
+.gl-prio-sel.p-B,.gl-prio.p-B{color:var(--ink);background:var(--gold-soft);border-color:transparent}
+.gl-prio-sel.p-C,.gl-prio.p-C{color:var(--muted);background:var(--slot-alt)}
+.gl-prio{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;border:1px solid var(--line);font-size:11.5px;font-weight:700;margin-right:6px;vertical-align:1px}
+
+/* Erfolgsjournal */
+.wins{margin:0;padding-left:22px;display:grid;gap:2px}
+.wins li::marker{color:var(--eve);font-weight:600}
+#winsBox.full>summary .sub{color:var(--ok);font-weight:600}
+
+/* 1 %-Kurs */
+.op-card{margin-top:14px}
+.op-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.op-grid{grid-template-columns:1fr 1fr}.op-grid .op-tile:nth-child(2){grid-column:1/-1;order:-1}}
+.op-tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start;min-width:0}
+.op-tile .k{font-size:12.5px;color:var(--muted)}
+.op-tile b{font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.op-tile small{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.op-pill{justify-self:start;margin-top:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--slot-alt);color:var(--muted)}
+.op-up{border-color:var(--ok);background:var(--ok-soft)} .op-up .op-pill{background:var(--ok);color:var(--sheet)}
+.op-flat{border-color:var(--gold);background:var(--gold-soft)} .op-flat .op-pill{background:var(--gold);color:var(--gold-ink)}
+.op-down{border-color:var(--warn);background:var(--warn-soft)} .op-down .op-pill{background:var(--warn);color:var(--sheet)}
+.op-spark{width:100%;height:64px;display:block;margin-top:4px}
+.op-spark rect.o{fill:var(--line)} .op-spark rect.r{fill:var(--gold)}
+.op-spark line.avg{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.op-parts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+@media (max-width:560px){.op-parts{grid-template-columns:1fr}}
+.op-parts li{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.op-parts li.off{color:var(--muted)}
+.op-parts .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--slot-alt);overflow:hidden}
+.op-parts .bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.op-warn{margin:0;font-size:13.5px;border-radius:8px;padding:8px 12px;background:var(--warn-soft);color:var(--ink)}
+#kursBox[data-status=up]>summary .sub{color:var(--ok);font-weight:600}
+#kursBox[data-status=down]>summary .sub{color:var(--warn);font-weight:600}

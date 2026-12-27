@@ -25,7 +25,16 @@ Tages- und Wochenplaner nach dem Vorbild eines Papier-Planers – als Web-App f�
 - **Ziele & Etappen** des Tages: Tagesziele anlegen (optional zu einem Wochen-, Monats- oder Jahresziel) und abhaken, mit Restzeit
 - Alle Karten lassen sich auf- und zuklappen (in der Wochenansicht auch „Alle Bereiche auf / Alle zu“); der Zustand bleibt in diesem Browser gespeichert.
 
+**1 %-Kurs** – auf der Tagesseite unter „Ausrichten“
+- **Tageswert 0–100** aus Gewohnheiten (30), Aufgaben inkl. Fokus (30), Selbsteinschätzung (20) und Erfolgsjournal (20). Fehlt ein Teil an einem Tag, zählen die anderen entsprechend mehr; Tage ohne Eintrag zählen nicht.
+- **Kurs**: Schnitt der letzten 7 Tage im Vergleich zu den 30 Tagen davor. Grün ab +1 % („Auf Kurs“), gelb bis −5 % („Gehalten“), darunter orange („Schwächer“). Dazu das 1 %-Ziel für den 7-Tage-Schnitt.
+- **Serie**: Tage in Folge mit Eintrag. Fehlen gestern und vorgestern, erinnert die App an „nie zweimal auslassen“.
+- Verlauf der letzten 37 Tage als Balken, die letzten 7 hervorgehoben, gestrichelt der Schnitt davor.
+
+**Erfolgsjournal** – unter „Festhalten“: jeden Abend 5 Erfolge, auch kleine.
+
 **Ziele**
+- Priorität **A, B oder C**: A-Ziele sind die wenigen, die am meisten bewirken, und stehen oben. Etappen übernehmen die Priorität ihres Ziels; auf der Tages- und Wochenseite steht sie als Abzeichen vor dem Ziel.
 - Jahres-, Monats-, Wochen- und Tagesziele mit Frist („erreichen bis“). Die Frist schlägt das Ende des Zeitraums vor und ist frei änderbar.
 - „+ Etappe“ teilt ein Ziel auf: Jahr → Monate → Wochen → Tage. Etappen können nicht später fällig sein als ihr Ziel.
 - Restzeit pro Ziel („noch 3 Wochen, 2 Tage“, „heute fällig“, „seit 2 Tagen überfällig“), Fortschritt der Etappen und verstrichene Zeit.
@@ -172,7 +181,8 @@ Für die Google-Anmeldung lokal zusätzlich `localhost` als autorisierte Domain 
 - `js/app.js` – Tag, Woche, Kopieren/Ausfüllen, Übersicht
 - `js/quotes.js` – Satz des Tages: rund 690 Sprüche, jeden Tag ein anderer (Wiederholung erst nach knapp 2 Jahren)
 - `js/autocomplete.js` – Excel-artige Vorschläge
-- `js/goals.js` – Ziele mit Etappen und Fristen
+- `js/goals.js` – Ziele mit Etappen, Fristen und Priorität A/B/C
+- `js/score.js` – 1 %-Tageswert, Kurs (7 Tage gegen 30 Tage davor), Serie und Verlaufsgrafik
 - `js/timer.js` – Timer mit Vorgaben und geplanten Blöcken, Benachrichtigung und Ton bei Ablauf
 - `js/gmail.js` – Gmail lesen (Liste, Betreff, Absender)
 - `js/asana.js` – Asana: Meine Aufgaben mit Bereichen lesen, abhaken, neue Aufgaben anlegen

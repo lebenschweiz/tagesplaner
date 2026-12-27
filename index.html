@@ -116,6 +116,10 @@
         </div>
         <div class="meters" id="stats" aria-label="Fortschritt heute"></div>
       </div>
+      <details class="fold card op-card" data-fold="kurs" open id="kursBox">
+        <summary><span class="label">Mein 1&nbsp;%-Kurs</span><span class="sub" id="kursInfo"></span></summary>
+        <div class="fold-body" id="kurs" aria-live="polite"></div>
+      </details>
       <details class="fold card" data-fold="dayGoals" open id="dayGoals">
         <summary><span class="label">Ziele &amp; Etappen</span><span class="sub" data-gl="info"></span></summary>
         <div class="fold-body goal-scope">
@@ -316,6 +320,19 @@
         </details>
 
         <div class="eve-col">
+          <details class="fold card" data-fold="wins" open id="winsBox">
+            <summary><span class="label">Erfolgsjournal · 5 Erfolge</span><span class="sub" id="winsCount"></span></summary>
+            <div class="fold-body notes">
+              <p class="sub">Was ist mir heute gelungen? Auch kleine Erfolge zählen. Wer sie jeden Abend aufschreibt, sieht schwarz auf weiss, was er schon kann.</p>
+              <ol class="wins">
+              <li><input type="text" id="w0" data-k="wins.0" data-ac="text" placeholder="z. B. Trotz Regen trainiert" aria-label="Erfolg 1"></li>
+              <li><input type="text" id="w1" data-k="wins.1" data-ac="text" aria-label="Erfolg 2"></li>
+              <li><input type="text" id="w2" data-k="wins.2" data-ac="text" aria-label="Erfolg 3"></li>
+              <li><input type="text" id="w3" data-k="wins.3" data-ac="text" aria-label="Erfolg 4"></li>
+              <li><input type="text" id="w4" data-k="wins.4" data-ac="text" aria-label="Erfolg 5"></li>
+              </ol>
+            </div>
+          </details>
           <details class="fold card" data-fold="ideas" open>
             <summary><span class="label">Gedanken, Ideen &amp; Erfolge</span></summary>
             <div class="fold-body notes"><textarea id="ideas" data-k="ideas" rows="4" aria-label="Gedanken, Ideen und Erfolge" placeholder="Was lief gut? Was habe ich gelernt?"></textarea>
@@ -466,10 +483,17 @@
           <option value="week">Wochenziel</option>
           <option value="day">Tagesziel</option>
         </select></label>
+        <label>Priorität <select data-gl="prio">
+          <option value="A">A · am wichtigsten</option>
+          <option value="B" selected>B · wichtig</option>
+          <option value="C">C · wäre schön</option>
+          <option value="">ohne</option>
+        </select></label>
         <label>erreichen bis <input type="date" data-gl="due"></label>
         <button class="btn primary">Ziel anlegen</button>
       </form>
       <p class="sub">Mit „+ Etappe“ teilst du ein Ziel auf: Jahresziel in Monatsziele, Monatsziel in Wochenetappen, Woche in Tagesziele. Die Frist schlägt das Ende des Zeitraums vor und lässt sich frei ändern. Daneben siehst du, wie viel Zeit bleibt.</p>
+      <p class="sub"><b>A, B, C:</b> A-Ziele sind die wenigen, die am meisten bewirken: um sie kümmerst du dich zuerst. B-Ziele sind wichtig, C-Ziele wären schön. Innerhalb von Offen und Erreicht stehen A-Ziele oben.</p>
       <div class="moods" role="group" aria-label="Ziele filtern">
         <button type="button" data-gf="open" aria-pressed="true">Offen</button>
         <button type="button" data-gf="all" aria-pressed="false">Alle</button>

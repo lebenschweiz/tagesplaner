@@ -1,6 +1,7 @@
 // Ziele mit Etappen: Jahresziel › Monatsziel › Wochenziel › Tagesziel.
 // Jedes Ziel hat eine Frist; angezeigt wird, wie viel Zeit bis dahin bleibt.
-// Datenform (meta/goals): { items: [{ id, title, level, due, parent, done, created }] }
+// Priorität A, B oder C (leer = ohne): A-Ziele sind die wenigen, die am meisten bewirken.
+// Datenform (meta/goals): { items: [{ id, title, level, due, parent, done, created, prio }] }
 
 export const LEVELS = ["year", "month", "week", "day"];
 export const LEVEL_NAMES = { year: "Jahresziel", month: "Monatsziel", week: "Wochenziel", day: "Tagesziel" };
@@ -15,6 +16,10 @@ const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const lvlIdx = l => LEVELS.indexOf(l);
+export const PRIOS = ["A", "B", "C"];
+const PRIO_NAMES = { A: "A · am wichtigsten", B: "B · wichtig", C: "C · wäre schön" };
+const prioIdx = p => PRIOS.includes(p) ? PRIOS.indexOf(p) : 3;
+const prioBadge = g => PRIOS.includes(g.prio) ? `<span class="gl-prio p-${g.prio}" title="${PRIO_NAMES[g.prio]}">${g.prio}</span>` : "";
 
 /** Ende des Zeitraums, in dem ref liegt – Vorschlag für die Frist. */
 export function periodEnd(level, ref) {
@@ -60,16 +65,18 @@ export function createGoals({ onChange, today, onOpen }) {
 
   const byId = id => items.find(g => g.id === id);
   const kids = id => items.filter(g => g.parent === id).sort(sortGoals);
-  function sortGoals(a, b) { return (a.done - b.done) || (a.due || "9").localeCompare(b.due || "9") || lvlIdx(a.level) - lvlIdx(b.level) || a.created.localeCompare(b.created); }
+  function sortGoals(a, b) { return (a.done - b.done) || prioIdx(a.prio) - prioIdx(b.prio) || (a.due || "9").localeCompare(b.due || "9") || lvlIdx(a.level) - lvlIdx(b.level) || a.created.localeCompare(b.created); }
   const descendants = id => kids(id).flatMap(k => [k, ...descendants(k.id)]);
   const pathOf = g => { const p = []; let x = byId(g.parent); while (x && p.length < 4) { p.unshift(x.title || LEVEL_NAMES[x.level]); x = byId(x.parent); } return p; };
   function changed() { onChange(); renderAll(); }
 
-  function add({ title = "", level, due, parent = null }) {
+  function add({ title = "", level, due, parent = null, prio }) {
     const p = byId(parent);
     if (!due) due = periodEnd(level, ref < today() ? today() : ref);
     if (p && p.due && due > p.due) due = p.due;
-    const g = { id: newId(), title: title.trim(), level, due, parent: p ? p.id : null, done: false, created: today() };
+    // Etappen erben die Priorität ihres Ziels
+    if (prio === undefined) prio = p && PRIOS.includes(p.prio) ? p.prio : "";
+    const g = { id: newId(), title: title.trim(), level, due, parent: p ? p.id : null, done: false, created: today(), prio };
     items.push(g);
     if (p) collapsed.delete(p.id);
     return g;
@@ -93,6 +100,11 @@ export function createGoals({ onChange, today, onOpen }) {
     const p = byId(g.parent), min = p ? lvlIdx(p.level) + 1 : 0;
     return `<select data-g="level" aria-label="Ebene">${LEVELS.map((l, i) => i < min ? "" : `<option value="${l}"${l === g.level ? " selected" : ""}>${LEVEL_SHORT[l]}</option>`).join("")}</select>`;
   }
+  function prioSelect(g) {
+    return `<select data-g="prio" class="gl-prio-sel${PRIOS.includes(g.prio) ? " p-" + g.prio : ""}" aria-label="Priorität" title="Priorität">` +
+      `<option value=""${PRIOS.includes(g.prio) ? "" : " selected"}>–</option>` +
+      PRIOS.map(p => `<option value="${p}"${g.prio === p ? " selected" : ""}>${p}</option>`).join("") + `</select>`;
+  }
   function node(g, depth) {
     const ks = kids(g.id).filter(k => filter !== "open" || !k.done);
     const cd = countdown(g, today());
@@ -100,7 +112,7 @@ export function createGoals({ onChange, today, onOpen }) {
     const canAdd = g.level !== "day";
     return `<div class="gl-node lvl-${g.level}${g.done ? " done" : ""}" data-gid="${g.id}">
       <div class="gl-row">${fold}<input type="checkbox" class="check" data-g="done" aria-label="Ziel erreicht"${g.done ? " checked" : ""}>
-        ${levelSelect(g)}
+        ${levelSelect(g)}${prioSelect(g)}
         <input type="text" data-g="title" value="${esc(g.title)}" placeholder="${LEVEL_NAMES[g.level]} …" aria-label="${LEVEL_NAMES[g.level]}">
         <span class="gl-due"><input type="date" data-g="due" value="${g.due || ""}" aria-label="Zu erreichen bis"${byId(g.parent)?.due ? ` max="${byId(g.parent).due}"` : ""}></span>
         <span class="gl-left ${cd.cls}">${cd.text}</span>
@@ -117,6 +129,7 @@ export function createGoals({ onChange, today, onOpen }) {
     host.querySelector("[data-gl=stats]").innerHTML =
       `<span class="chip">Offen <b>${open.length}</b></span>` +
       `<span class="chip${late ? " late" : ""}">Überfällig <b>${late}</b></span>` +
+      `<span class="chip">A-Ziele offen <b>${open.filter(g => g.prio === "A").length}</b></span>` +
       `<span class="chip good">Erreicht <b>${items.length - open.length}</b></span>`;
     host.querySelectorAll("[data-gf]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.gf === filter)));
     host.querySelector("[data-gl=tree]").innerHTML = tops.length ? tops.map(g => node(g, 0)).join("")
@@ -152,7 +165,7 @@ export function createGoals({ onChange, today, onOpen }) {
     const html = groups.filter(([, gs]) => gs.length).map(([h, gs]) => `<h4>${h}</h4><ul class="gl-list">${gs.map(g => {
       const cd = countdown(g, t), path = pathOf(g);
       return `<li class="gl-item lvl-${g.level}${g.done ? " done" : ""}" data-gid="${g.id}"><input type="checkbox" class="check" data-g="done" aria-label="Ziel erreicht"${g.done ? " checked" : ""}>` +
-        `<button type="button" class="gl-txt" data-ga="open" title="In der Zielübersicht öffnen">${path.length ? `<span class="gl-path">${esc(path.join(" › "))} ›</span> ` : ""}${esc(g.title || LEVEL_NAMES[g.level])}</button>` +
+        `<button type="button" class="gl-txt" data-ga="open" title="In der Zielübersicht öffnen">${prioBadge(g)}${path.length ? `<span class="gl-path">${esc(path.join(" › "))} ›</span> ` : ""}${esc(g.title || LEVEL_NAMES[g.level])}</button>` +
         `<span class="gl-left ${cd.cls}" title="Frist: ${g.due ? fmtDue(g.due) : "–"}">${cd.text}</span></li>`;
     }).join("")}</ul>`).join("");
     host.querySelector("[data-gl=list]").innerHTML = html || `<p class="sub">Für ${scope === "day" ? "diesen Tag" : "diese Woche"} steht noch kein Ziel an.</p>`;
@@ -190,6 +203,7 @@ export function createGoals({ onChange, today, onOpen }) {
         g.level = el.value;
         descendants(g.id).forEach(k => { if (lvlIdx(k.level) <= lvlIdx(g.level)) k.level = LEVELS[Math.min(3, lvlIdx(g.level) + 1)]; });
       }
+      if (el.dataset.g === "prio") g.prio = PRIOS.includes(el.value) ? el.value : "";
       if (el.dataset.g === "title") return;
       changed();
     });
@@ -226,7 +240,7 @@ export function createGoals({ onChange, today, onOpen }) {
         e.preventDefault();
         const title = f.querySelector("[data-gl=title]");
         if (!title.value.trim()) { title.focus(); return; }
-        add({ title: title.value, level: lvl.value, due: due.value || periodEnd(lvl.value, today()) });
+        add({ title: title.value, level: lvl.value, due: due.value || periodEnd(lvl.value, today()), prio: f.querySelector("[data-gl=prio]")?.value || "" });
         title.value = ""; changed(); title.focus();
       });
       host.querySelectorAll("[data-gf]").forEach(b => b.addEventListener("click", () => {
@@ -249,7 +263,11 @@ export function createGoals({ onChange, today, onOpen }) {
 
   const api = {
     beforeChange: () => {}, afterDelete: () => {},
-    load(data) { items = Array.isArray(data?.items) ? data.items.filter(g => g && g.id && LEVELS.includes(g.level)) : []; renderAll(); },
+    load(data) {
+      items = Array.isArray(data?.items) ? data.items.filter(g => g && g.id && LEVELS.includes(g.level)) : [];
+      items.forEach(g => { if (!PRIOS.includes(g.prio)) g.prio = ""; });
+      renderAll();
+    },
     data() { return { items: JSON.parse(JSON.stringify(items)) }; },
     setRef(d) { ref = d; renderAll(); },
     /** Hängt einen Bereich an: mode "tree" (Zielübersicht), "day" oder "week". */
