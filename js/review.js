@@ -81,8 +81,8 @@ export function analyze(p, days, weeks, goals, areaMap, today) {
   };
 }
 
-export function createReview({ root, getStore, getGoals, getAreaMap, today, openDay, toast }) {
-  let kind = "month", ref = today(), seq = 0, built = false, cur = null, saveT = null;
+export function createReview({ root, getStore, getGoals, getAreaMap, today, openDay, toast, finance }) {
+  let kind = "month", ref = today(), seq = 0, built = false, cur = null, saveT = null, finWords = null, finMsg = "";
   try { kind = localStorage.getItem("tagesplaner:reviewKind") || "month"; } catch {}
   if (!KINDS[kind]) kind = "month";
 
@@ -102,11 +102,19 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
       const k = e.target.closest("[data-rk]"), b = e.target.closest("[data-rv]"), d = e.target.closest("[data-day]");
       if (k) { kind = k.dataset.rk; try { localStorage.setItem("tagesplaner:reviewKind", kind); } catch {} return load(); }
       if (d) return openDay(d.dataset.day);
+      const fa = e.target.closest("[data-fin]");
+      if (fa) return finAction(fa.dataset.fin);
       if (!b) return;
       const p = period(kind, ref);
       if (b.dataset.rv === "prev") { ref = previous(p).from; load(); }
       if (b.dataset.rv === "next") { ref = next(p).from; load(); }
       if (b.dataset.rv === "now") { ref = today(); load(); }
+    });
+    root.addEventListener("change", async e => {
+      if (e.target.dataset.finWords == null) return;
+      finWords = e.target.value.split(",").map(w => w.trim()).filter(Boolean);
+      try { await getStore().set("meta", "finance", { transferWords: finWords, updatedAt: new Date().toISOString() }); } catch (err) { console.error(err); }
+      paintFinance();
     });
     root.addEventListener("input", e => {
       const q = e.target.dataset.rq; if (!q || !cur) return;
@@ -147,6 +155,7 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
     if (pct) {
       if (!y) return "";
       const r = x / y - 1, cls = r >= UP ? "up" : r <= DOWN ? "down" : "flat";
+      if (Math.abs(r) < 0.0005) return `<span class="rv-d flat">±0 %</span>`;
       return `<span class="rv-d ${cls}">${r >= 0 ? "▲ +" : "▼ −"}${num(Math.abs(r * 100), Math.abs(r) < .1 ? 1 : 0)} %</span>`;
     }
     const d = x - y, cls = d > 0.05 ? "up" : d < -0.05 ? "down" : "flat";
@@ -220,6 +229,7 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
       `<section class="card rv-sec"><h2>Lebensbereiche</h2>
         <div class="rv-tablewrap"><table class="rv-areas"><thead><tr><th></th><th>Zeit gemacht</th><th>To-dos</th><th>Lebensrad Ø</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="sub">Zeit aus der Spalte „Gemacht“ im Zeitplan, To-dos nach Bereich, Lebensrad aus der Wochenansicht (1–10). Pfeile: Vergleich mit ${prevName === "Vorjahr" ? "dem Vorjahr" : prevName === "Vormonat" ? "dem Vormonat" : "der Vorwoche"}.</p>${areaHint}</section>` +
+      (finance ? `<section class="card rv-sec rv-fin" data-rv="fin"><h2>Finanzen</h2><p class="sub">Lädt …</p></section>` : "") +
       `<div class="rv-two">
         <section class="card rv-sec"><h2>Gewohnheiten</h2>${habits}</section>
         <section class="card rv-sec"><h2>Ziele</h2>
@@ -232,6 +242,61 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
       `<section class="card rv-sec rv-notes"><h2>Mein Rückblick: ${esc(a.p.title)}</h2>
         ${QUESTIONS.map(([k, q]) => `<label><span class="small-label">${q}</span><textarea rows="3" data-rq="${k}">${esc(cur.notes[k])}</textarea></label>`).join("")}
         <p class="sub">Wird automatisch gespeichert.</p></section>`;
+    paintFinance();
+  }
+
+  /* ---------- Finanzen aus dem Finanz Cockpit (nur lesen) ---------- */
+  const chf = v => v == null ? "–" : "CHF " + Math.round(v).toLocaleString("de-CH");
+  async function finAction(a) {
+    finMsg = "";
+    try {
+      if (a === "connect") await finance.connect();
+      if (a === "reload") await finance.reload();
+      if (a === "disconnect") await finance.disconnect();
+    } catch (e) {
+      console.error(e);
+      finMsg = e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request" ? "Anmeldung abgebrochen."
+        : e.code === "auth/popup-blocked" ? "Der Browser hat das Anmeldefenster blockiert. Bitte Pop-ups für diese Seite erlauben."
+        : e.code === "auth/unauthorized-domain" ? "Diese Adresse ist im Firebase-Projekt des Finanz Cockpits nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains)."
+        : "Verbindung fehlgeschlagen.";
+    }
+    paintFinance();
+  }
+  async function paintFinance() {
+    const host = root.querySelector("[data-rv=fin]");
+    if (!host || !finance) return;
+    const p = period(kind, ref), pp = previous(p), my = seq;
+    const st = await finance.ensure();
+    if (my !== seq || !host.isConnected) return;
+    const head = `<h2>Finanzen <small class="sub">aus dem Finanz Cockpit</small></h2>`;
+    if (st !== "ready") {
+      host.innerHTML = head + `<p class="sub">${st === "error" ? "Die Finanzdaten konnten nicht geladen werden." : "Einnahmen, Ausgaben, Sparquote und Vermögen aus deinem Finanz Cockpit. Melde dich dafür einmal mit dem Google-Konto des Finanz Cockpits an. Die Daten werden nur gelesen und nicht im Tagesplaner gespeichert."}</p>` +
+        `<div><button type="button" class="btn primary" data-fin="${st === "error" ? "reload" : "connect"}">${st === "error" ? "Erneut versuchen" : "Finanz Cockpit verbinden"}</button></div>` +
+        (finMsg ? `<p class="rv-hint">${esc(finMsg)}</p>` : "");
+      return;
+    }
+    if (finWords == null) {
+      try { finWords = ((await getStore().get("meta", "finance")) || {}).transferWords || []; } catch { finWords = []; }
+      if (my !== seq || !host.isConnected) return;
+    }
+    const t = today(), a = finance.summary(p.from, p.to, t, finWords), b = finance.summary(pp.from, pp.to, t, finWords);
+    const prevName = { week: "Vorwoche", month: "Vormonat", year: "Vorjahr" }[p.kind];
+    const ratePts = a.rate != null && b.rate != null ? (a.rate - b.rate) * 100 : null;
+    const wDelta = a.wealthStart != null && a.wealthEnd != null ? a.wealthEnd - a.wealthStart : null;
+    host.innerHTML = head +
+      (a.n ? `<div class="rv-tiles">
+        <div class="rv-tile"><span class="k">Einnahmen</span><b>${chf(a.income)}</b><small>${prevName}: ${chf(b.income)} ${delta(a.income, b.income)}</small></div>
+        <div class="rv-tile"><span class="k">Ausgaben</span><b>${chf(a.expense)}</b><small>${prevName}: ${chf(b.expense)} ${b.expense ? `<span class="rv-d ${a.expense <= b.expense ? "up" : "down"}">${a.expense <= b.expense ? "▼" : "▲"} ${num(Math.abs(a.expense / b.expense - 1) * 100)} %</span>` : ""}</small></div>
+        <div class="rv-tile"><span class="k">Sparquote</span><b>${a.rate != null ? num(a.rate * 100) + " %" : "–"}</b><small>Überschuss ${chf(a.surplus)}${ratePts != null ? ` · <span class="rv-d ${ratePts > 0.5 ? "up" : ratePts < -0.5 ? "down" : "flat"}">${ratePts >= 0 ? "+" : "−"}${num(Math.abs(ratePts))} Pkt.</span>` : ""}</small></div>
+        <div class="rv-tile"><span class="k">Gespart</span><b>${chf(a.saved)}</b><small>Kategorie «Sparen» · ${prevName}: ${chf(b.saved)}</small></div>
+      </div>` : `<p class="sub">Für diesen Zeitraum gibt es im Finanz Cockpit noch keine Buchungen.</p>`) +
+      (a.wealthEnd != null ? `<p class="rv-wealth">Vermögen ohne Hypotheken: <b>${chf(a.wealthEnd)}</b>${wDelta != null ? ` <span class="rv-d ${wDelta > 0 ? "up" : wDelta < 0 ? "down" : "flat"}">${wDelta >= 0 ? "▲ +" : "▼ −"}${chf(Math.abs(wDelta)).replace("CHF ", "CHF ")}</span> <small class="sub">seit ${parse(p.from).toLocaleDateString("de-CH")}</small>` : ""}</p>` : "") +
+      `<details class="rv-finset"><summary class="sub">Einstellungen und Hinweise</summary>
+        <label class="small-label">Eigene Überweisungen zusätzlich erkennen an (Stichwörter mit Komma, z. B. die Namen der Kontoinhaber)
+          <input type="text" data-fin-words value="${esc(finWords.join(", "))}" placeholder="z. B. Vorname Nachname"></label>
+        <p class="sub">Wie im Finanz Cockpit zählen Transfers zwischen eigenen Konten nicht als Einnahme oder Ausgabe. Die Stichwörter werden privat in deinem Konto gespeichert. Die Werte sind eine Kurzfassung; massgebend ist das Finanz Cockpit.</p>
+        <div class="rv-nav"><button type="button" class="btn small" data-fin="reload">Neu laden</button><button type="button" class="btn small" data-fin="disconnect">Finanz Cockpit trennen</button><span class="sub">angemeldet als ${esc(finance.user?.email || "")}</span></div>
+      </details>`;
   }
 
   return {

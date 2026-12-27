@@ -39,6 +39,7 @@ Tages- und Wochenplaner nach dem Vorbild eines Papier-Planers – als Web-App f�
 - Tageswert-Verlauf: ein Balken pro Tag (im Jahr: Schnitt pro Woche); ein Tipp auf einen Balken öffnet den Tag.
 - Lebensbereiche: Zeit aus „Gemacht“, To-dos und Lebensrad-Schnitt pro Bereich mit Trendpfeilen, dazu ein Fokus-Vorschlag für den schwächsten Bereich.
 - Gewohnheiten (Quote pro Gewohnheit), Ziele (erreicht, offene A-Ziele, überfällig) und alle Erfolge des Zeitraums.
+- **Finanzen aus dem Finanz Cockpit** (nur lesen): Einnahmen, Ausgaben, Sparquote, Gespart (Kategorie «Sparen») und Vermögen ohne Hypotheken, jeweils im Vergleich zum Zeitraum davor. „Finanz Cockpit verbinden“ meldet einmal mit Google im Firebase-Projekt des Finanz Cockpits an (eigene Anmeldung, bleibt gespeichert). Die Finanzdaten werden nur im Browser gelesen und nicht im Tagesplaner gespeichert. Transfers zwischen eigenen Konten zählen wie im Finanz Cockpit nicht; zusätzliche Stichwörter (z. B. Namen der Kontoinhaber) trägst du unter „Einstellungen und Hinweise“ ein, sie liegen privat unter `meta/finance`.
 - „Mein Rückblick“: drei Fragen zum Ausfüllen, automatisch gespeichert unter `meta/review-<woche|monat|jahr>-<zeitraum>`.
 
 **Ziele**
@@ -190,6 +191,7 @@ Für die Google-Anmeldung lokal zusätzlich `localhost` als autorisierte Domain 
 - `js/quotes.js` – Satz des Tages: rund 690 Sprüche, jeden Tag ein anderer (Wiederholung erst nach knapp 2 Jahren)
 - `js/autocomplete.js` – Excel-artige Vorschläge
 - `js/goals.js` – Ziele mit Etappen, Fristen und Priorität A/B/C
+- `js/finance.js` – Finanz Cockpit lesen (zweites Firebase-Projekt) und Kennzahlen pro Zeitraum
 - `js/review.js` – Reiter Rückblick: Kennzahlen pro Zeitraum, Vergleich, eigener Rückblick
 - `js/score.js` – 1 %-Tageswert, Kurs (7 Tage gegen 30 Tage davor), Serie und Verlaufsgrafik
 - `js/timer.js` – Timer mit Vorgaben und geplanten Blöcken, Benachrichtigung und Ton bei Ablauf

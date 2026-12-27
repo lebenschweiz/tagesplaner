@@ -11,6 +11,7 @@ import { createTimer } from "./timer.js";
 import { createOnePercent } from "./onepercent.js";
 import { dayScore, trend, sparkline, STATUS, WINS } from "./score.js";
 import { createReview } from "./review.js";
+import { createFinance } from "./finance.js";
 
 /* ================= Grundlagen ================= */
 const $ = id => document.getElementById(id);
@@ -1028,7 +1029,7 @@ $("tabJournal").onclick = () => setView("journal");
 $("tabOnePercent").onclick = () => setView("onepercent");
 $("tabReview").onclick = () => setView("review");
 const review = createReview({ root: $("reviewView"), getStore: () => store, getGoals: () => goals.data().items, getAreaMap: () => meta.areaMap,
-  today: todayIso, toast: t => toast(t, false), openDay: date => { setView("day"); loadDate(date); window.scrollTo(0, 0); } });
+  today: todayIso, toast: t => toast(t, false), finance: createFinance(), openDay: date => { setView("day"); loadDate(date); window.scrollTo(0, 0); } });
 const onePercent = createOnePercent({ root: $("onePercentView"), onNav: v => { setView(v); window.scrollTo(0, 0); } });
 $("ideasToJournal").onclick = () => { setView("journal"); $("jrText").focus(); };
 $("prev").onclick = () => loadDate(addDays(current, view === "week" ? -7 : -1));

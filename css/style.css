@@ -860,3 +860,9 @@ select,input[type=date]{font:inherit;color:var(--ink);background:var(--sheet);bo
 
 /* Reiterleiste am Handy: seitlich wischbar statt abgeschnitten */
 @media (max-width:760px){.brand{min-width:0;max-width:100%}.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none}}
+.rv-fin h2 small{font-weight:400;margin-left:6px}
+.rv-wealth{margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+.rv-finset{display:grid;gap:8px}
+.rv-finset[open]{gap:8px}
+.rv-finset>summary{cursor:pointer}
+.rv-finset label{display:grid;gap:4px;margin-top:8px}
