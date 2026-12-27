@@ -91,5 +91,5 @@ export function sparkline(t) {
     bars += `<rect x="${(x - step * .35).toFixed(1)}" y="${y(p.v).toFixed(1)}" width="${(step * .7).toFixed(1)}" height="${(H - P - y(p.v)).toFixed(1)}" rx="1.5" class="${recent ? "r" : "o"}"><title>${parse(p.date).toLocaleDateString("de-CH")}: ${p.v}</title></rect>`;
   });
   const avgLine = t.aPrev != null ? `<line x1="${P}" x2="${W - P}" y1="${y(t.aPrev).toFixed(1)}" y2="${y(t.aPrev).toFixed(1)}" class="avg"/>` : "";
-  return `<svg class="op-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Tageswerte der letzten 37 Tage">${bars}${avgLine}</svg>`;
+  return `<svg class="ku-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Tageswerte der letzten 37 Tage">${bars}${avgLine}</svg>`;
 }

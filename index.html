@@ -38,6 +38,7 @@
           <button role="tab" id="tabDay" aria-selected="true">Tag</button>
           <button role="tab" id="tabWeek" aria-selected="false">Woche</button>
           <button role="tab" id="tabGoals" aria-selected="false">Ziele</button>
+          <button role="tab" id="tabReview" aria-selected="false" title="Woche, Monat oder Jahr im Rückblick">Rückblick</button>
           <button role="tab" id="tabTodos" aria-selected="false">To do's</button>
           <button role="tab" id="tabJournal" aria-selected="false">Gedanken</button>
           <button role="tab" id="tabOnePercent" aria-selected="false" title="Die 1%-Methode">1&nbsp;%</button>
@@ -116,7 +117,7 @@
         </div>
         <div class="meters" id="stats" aria-label="Fortschritt heute"></div>
       </div>
-      <details class="fold card op-card" data-fold="kurs" open id="kursBox">
+      <details class="fold card ku-card" data-fold="kurs" open id="kursBox">
         <summary><span class="label">Mein 1&nbsp;%-Kurs</span><span class="sub" id="kursInfo"></span></summary>
         <div class="fold-body" id="kurs" aria-live="polite"></div>
       </details>
@@ -613,6 +614,7 @@
 
   <!-- 1 %: Kernideen aus „Die 1%-Methode“ -->
   <main id="onePercentView" class="wrap view op-view" hidden></main>
+  <main id="reviewView" class="wrap view rv-view" hidden></main>
 
   <footer class="wrap foot" id="foot"></footer>
 </div>

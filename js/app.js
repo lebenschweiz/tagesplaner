@@ -10,6 +10,7 @@ import { createJournal } from "./journal.js";
 import { createTimer } from "./timer.js";
 import { createOnePercent } from "./onepercent.js";
 import { dayScore, trend, sparkline, STATUS, WINS } from "./score.js";
+import { createReview } from "./review.js";
 
 /* ================= Grundlagen ================= */
 const $ = id => document.getElementById(id);
@@ -998,16 +999,17 @@ $("habitsFromLast").onclick = async () => {
 
 /* ================= Navigation ================= */
 function setView(v) {
-  if (!["day", "week", "goals", "todos", "journal", "onepercent"].includes(v)) v = "day";
+  if (!["day", "week", "goals", "review", "todos", "journal", "onepercent"].includes(v)) v = "day";
   view = v;
-  $("dayView").hidden = v !== "day"; $("weekView").hidden = v !== "week"; $("goalsView").hidden = v !== "goals"; $("todosView").hidden = v !== "todos"; $("journalView").hidden = v !== "journal"; $("onePercentView").hidden = v !== "onepercent";
+  $("dayView").hidden = v !== "day"; $("weekView").hidden = v !== "week"; $("goalsView").hidden = v !== "goals"; $("todosView").hidden = v !== "todos"; $("journalView").hidden = v !== "journal"; $("onePercentView").hidden = v !== "onepercent"; $("reviewView").hidden = v !== "review";
   $("tabDay").setAttribute("aria-selected", String(v === "day"));
   $("tabWeek").setAttribute("aria-selected", String(v === "week"));
   $("tabGoals").setAttribute("aria-selected", String(v === "goals"));
+  $("tabReview").setAttribute("aria-selected", String(v === "review"));
   $("tabTodos").setAttribute("aria-selected", String(v === "todos"));
   $("tabJournal").setAttribute("aria-selected", String(v === "journal"));
   $("tabOnePercent").setAttribute("aria-selected", String(v === "onepercent"));
-  document.querySelector(".datenav").classList.toggle("muted-nav", v === "journal" || v === "onepercent");
+  document.querySelector(".datenav").classList.toggle("muted-nav", v === "journal" || v === "onepercent" || v === "review");
   document.body.classList.toggle("wide", v === "todos");
   clearSel();
   if (v === "week") renderWeek();
@@ -1015,6 +1017,7 @@ function setView(v) {
   if (v === "todos") { renderAsana(); asanaMaybeRefresh(); }
   if (v === "journal") journal.show(true);
   if (v === "onepercent") { onePercent.show(); window.scrollTo(0, 0); }
+  if (v === "review") flushAll().then(() => review.show());
   try { localStorage.setItem("tagesplaner:view", v); } catch {}
 }
 $("tabDay").onclick = () => setView("day");
@@ -1023,6 +1026,9 @@ $("tabGoals").onclick = () => setView("goals");
 $("tabTodos").onclick = () => setView("todos");
 $("tabJournal").onclick = () => setView("journal");
 $("tabOnePercent").onclick = () => setView("onepercent");
+$("tabReview").onclick = () => setView("review");
+const review = createReview({ root: $("reviewView"), getStore: () => store, getGoals: () => goals.data().items, getAreaMap: () => meta.areaMap,
+  today: todayIso, toast: t => toast(t, false), openDay: date => { setView("day"); loadDate(date); window.scrollTo(0, 0); } });
 const onePercent = createOnePercent({ root: $("onePercentView"), onNav: v => { setView(v); window.scrollTo(0, 0); } });
 $("ideasToJournal").onclick = () => { setView("journal"); $("jrText").focus(); };
 $("prev").onclick = () => loadDate(addDays(current, view === "week" ? -7 : -1));
@@ -1098,17 +1104,17 @@ function paintKurs() {
       : `<li><span>${p.name} <small class="sub">${Math.round(p.share * 100)} %</small></span><span>${txt}</span><span class="bar"><i style="width:${Math.round(p.value * 100)}%"></i></span></li>`;
   }).join("");
   const isToday = current === todayIso();
-  const hint = t.missedTwice ? `<p class="op-warn">Gestern und vorgestern fehlt ein Eintrag. Nie zweimal hintereinander auslassen: Heute reicht schon eine Kleinigkeit.</p>`
+  const hint = t.missedTwice ? `<p class="ku-warn">Gestern und vorgestern fehlt ein Eintrag. Nie zweimal hintereinander auslassen: Heute reicht schon eine Kleinigkeit.</p>`
     : t.target != null ? `<p class="sub">1 %-Ziel: Halte den 7-Tage-Schnitt bei <b>${fmt0(t.target)}</b> oder höher (1 % über deinem Schnitt der 30 Tage davor).</p>`
     : `<p class="sub">Trage ein paar Tage lang Gewohnheiten, Aufgaben, Selbsteinschätzung und Erfolge ein. Dann zeigt der Kurs, ob du dich verbesserst.</p>`;
   host.innerHTML =
-    `<div class="op-grid">` +
-      `<div class="op-tile"><span class="k">Tageswert${isToday ? " heute" : ""}</span><b>${now ? now.score : "–"}</b><small>von 100</small></div>` +
-      `<div class="op-tile op-${st.cls}"><span class="k">7-Tage-Schnitt</span><b>${fmt0(t.a7)}</b><small>${t.aPrev != null ? `vorher ${fmt0(t.aPrev)}${relTxt ? ` · ${relTxt}` : ""}` : `${t.n7} von 7 Tagen erfasst`}</small><span class="op-pill">${st.text}</span></div>` +
-      `<div class="op-tile"><span class="k">Serie</span><b>${t.streak}</b><small>${t.streak === 1 ? "Tag" : "Tage"} in Folge erfasst</small></div>` +
+    `<div class="ku-grid">` +
+      `<div class="ku-tile"><span class="k">Tageswert${isToday ? " heute" : ""}</span><b>${now ? now.score : "–"}</b><small>von 100</small></div>` +
+      `<div class="ku-tile ku-${st.cls}"><span class="k">7-Tage-Schnitt</span><b>${fmt0(t.a7)}</b><small>${t.aPrev != null ? `vorher ${fmt0(t.aPrev)}${relTxt ? ` · ${relTxt}` : ""}` : `${t.n7} von 7 Tagen erfasst`}</small><span class="ku-pill">${st.text}</span></div>` +
+      `<div class="ku-tile"><span class="k">Serie</span><b>${t.streak}</b><small>${t.streak === 1 ? "Tag" : "Tage"} in Folge erfasst</small></div>` +
     `</div>` +
     sparkline(t) +
-    (parts ? `<ul class="op-parts">${parts}</ul>` : `<p class="sub">Für ${isToday ? "heute" : "diesen Tag"} ist noch nichts erfasst. Hake Gewohnheiten und Aufgaben ab, bewerte den Tag und notiere deine Erfolge.</p>`) +
+    (parts ? `<ul class="ku-parts">${parts}</ul>` : `<p class="sub">Für ${isToday ? "heute" : "diesen Tag"} ist noch nichts erfasst. Hake Gewohnheiten und Aufgaben ab, bewerte den Tag und notiere deine Erfolge.</p>`) +
     hint;
   $("kursInfo").textContent = now ? `${now.score} · ${st.text.split(":")[0]}` : st.text.split(":")[0];
   $("kursBox").dataset.status = t.status;

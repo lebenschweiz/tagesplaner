@@ -33,6 +33,14 @@ Tages- und Wochenplaner nach dem Vorbild eines Papier-Planers – als Web-App f�
 
 **Erfolgsjournal** – unter „Festhalten“: jeden Abend 5 Erfolge, auch kleine.
 
+**Rückblick** – eigener Reiter neben „Ziele“
+- Woche, Monat oder Jahr wählen und mit ‹ › blättern; alles im Vergleich zur Vorwoche, zum Vormonat bzw. Vorjahr.
+- Kacheln: Ø Tageswert, erfasste Tage, notierte Erfolge, erreichte Ziele (davon A).
+- Tageswert-Verlauf: ein Balken pro Tag (im Jahr: Schnitt pro Woche); ein Tipp auf einen Balken öffnet den Tag.
+- Lebensbereiche: Zeit aus „Gemacht“, To-dos und Lebensrad-Schnitt pro Bereich mit Trendpfeilen, dazu ein Fokus-Vorschlag für den schwächsten Bereich.
+- Gewohnheiten (Quote pro Gewohnheit), Ziele (erreicht, offene A-Ziele, überfällig) und alle Erfolge des Zeitraums.
+- „Mein Rückblick“: drei Fragen zum Ausfüllen, automatisch gespeichert unter `meta/review-<woche|monat|jahr>-<zeitraum>`.
+
 **Ziele**
 - Priorität **A, B oder C**: A-Ziele sind die wenigen, die am meisten bewirken, und stehen oben. Etappen übernehmen die Priorität ihres Ziels; auf der Tages- und Wochenseite steht sie als Abzeichen vor dem Ziel.
 - Jahres-, Monats-, Wochen- und Tagesziele mit Frist („erreichen bis“). Die Frist schlägt das Ende des Zeitraums vor und ist frei änderbar.
@@ -182,6 +190,7 @@ Für die Google-Anmeldung lokal zusätzlich `localhost` als autorisierte Domain 
 - `js/quotes.js` – Satz des Tages: rund 690 Sprüche, jeden Tag ein anderer (Wiederholung erst nach knapp 2 Jahren)
 - `js/autocomplete.js` – Excel-artige Vorschläge
 - `js/goals.js` – Ziele mit Etappen, Fristen und Priorität A/B/C
+- `js/review.js` – Reiter Rückblick: Kennzahlen pro Zeitraum, Vergleich, eigener Rückblick
 - `js/score.js` – 1 %-Tageswert, Kurs (7 Tage gegen 30 Tage davor), Serie und Verlaufsgrafik
 - `js/timer.js` – Timer mit Vorgaben und geplanten Blöcken, Benachrichtigung und Ton bei Ablauf
 - `js/gmail.js` – Gmail lesen (Liste, Betreff, Absender)
