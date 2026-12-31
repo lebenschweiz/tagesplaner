@@ -435,8 +435,16 @@ function decorateDay() {
   const wd = weekday(current), habits = week.habits.filter(h => h.name.trim()), habitsDone = habits.filter(h => h.days[wd]).length;
   const meter = (k, v, of, pct, cls = "") => `<div class="meter"><span class="k">${k}</span><span class="v">${v}${of ? ` <small>${of}</small>` : ""}</span>` +
     `<span class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></span></div>`;
-  $("stats").innerHTML =
-    meter("Plan umgesetzt", met, `von ${planned} Blöcken`, planned ? met / planned * 100 : 0) +
+  if(!$('progress')){
+ const hero=document.createElement('section');hero.id='orbit';hero.innerHTML=`<button id="reach" type="button"><span id="progress"></span><span>Aufgaben erledigt <b>↗</b></span></button><div id="track"><strong>Zeitplan</strong><div id="stripes"></div><div id="ruler"></div></div><button id="gotoNow" type="button">Zur aktuellen Zeit ↓</button>`;
+ $('dayView').querySelector('.dayhead').after(hero);$('reach').onclick=()=>document.querySelector('.zonenav a[href="#todoBox"]').click();$('gotoNow').onclick=()=>$('jumpNow').click();
+ const btn=document.createElement('button');btn.className='btn';btn.textContent='Kompakt';btn.setAttribute('aria-pressed','false');btn.onclick=()=>{const on=$('dayView').classList.toggle('compact');btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'Alles zeigen':'Kompakt'};$('prepMenu').before(btn);
+ const caption=document.createElement('details');caption.innerHTML='<summary>Impuls des Tages</summary>';caption.className='inspire';$('quote').before(caption);caption.append($('quote'));
+ document.querySelectorAll('.zonenav a').forEach(a=>a.addEventListener('click',()=>{if($('dayView').classList.contains('compact')&&!['#planBox','#todoBox'].includes(a.hash))btn.click();document.querySelectorAll('.zonenav a').forEach(x=>x.classList.toggle('chosen',x===a))}));}
+$('progress').textContent=tasksDone+' / '+tasks.length;$('progress').style.setProperty('--fill',(tasks.length?tasksDone/tasks.length*360:0)+'deg');
+$('stripes').innerHTML=rows.map(r=>{const s=day.slots[r.dataset.t]||{};return `<i class="${s.b?'break':s.d?'logged':s.p?'set':''}" title="${r.dataset.t}"></i>`}).join('');$('ruler').innerHTML=`<span>${rows[0]?.dataset.t||''}</span><span>● ${fmtDur(tracked*15)} erfasst</span><span>○ ${fmtDur(planned*15)} geplant</span><span>${rows.at(-1)?.dataset.t||''}</span>`;
+$("stats").innerHTML =
+    meter("Plan erfasst", met, `von ${planned} Blöcken`, planned ? met / planned * 100 : 0) +
     meter("Aufgaben erledigt", tasksDone, `von ${tasks.length}`, tasks.length ? tasksDone / tasks.length * 100 : 0, "g") +
     meter(pauses ? `Getrackt · Pause ${fmtDur(pauses * 15)}` : "Getrackt", hrs, "h", rows.length ? tracked / rows.length * 100 : 0, "d") +
     meter("Gewohnheiten", habitsDone, `von ${habits.length}`, habits.length ? habitsDone / habits.length * 100 : 0);
@@ -999,8 +1007,15 @@ $("habitsFromLast").onclick = async () => {
 };
 
 /* ================= Navigation ================= */
+const topBar = document.querySelector(".top");
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--nav-height", `${topBar.offsetHeight}px`);
+}).observe(topBar);
+
 function setView(v) {
   if (!["day", "week", "goals", "review", "todos", "journal", "onepercent"].includes(v)) v = "day";
+  document.querySelector(".zonenav").hidden = v !== "day";
+  window.scrollTo(0, 0);
   view = v;
   $("dayView").hidden = v !== "day"; $("weekView").hidden = v !== "week"; $("goalsView").hidden = v !== "goals"; $("todosView").hidden = v !== "todos"; $("journalView").hidden = v !== "journal"; $("onePercentView").hidden = v !== "onepercent"; $("reviewView").hidden = v !== "review";
   $("tabDay").setAttribute("aria-selected", String(v === "day"));
@@ -1017,7 +1032,7 @@ function setView(v) {
   if (v === "goals") goals.render();
   if (v === "todos") { renderAsana(); asanaMaybeRefresh(); }
   if (v === "journal") journal.show(true);
-  if (v === "onepercent") { onePercent.show(); window.scrollTo(0, 0); }
+  if (v === "onepercent") onePercent.show();
   if (v === "review") flushAll().then(() => review.show());
   try { localStorage.setItem("tagesplaner:view", v); } catch {}
 }
@@ -1029,8 +1044,8 @@ $("tabJournal").onclick = () => setView("journal");
 $("tabOnePercent").onclick = () => setView("onepercent");
 $("tabReview").onclick = () => setView("review");
 const review = createReview({ root: $("reviewView"), getStore: () => store, getGoals: () => goals.data().items, getAreaMap: () => meta.areaMap,
-  today: todayIso, toast: t => toast(t, false), finance: createFinance(), openDay: date => { setView("day"); loadDate(date); window.scrollTo(0, 0); } });
-const onePercent = createOnePercent({ root: $("onePercentView"), onNav: v => { setView(v); window.scrollTo(0, 0); } });
+  today: todayIso, toast: t => toast(t, false), finance: createFinance(), openDay: date => { setView("day"); loadDate(date); } });
+const onePercent = createOnePercent({ root: $("onePercentView"), onNav: setView });
 $("ideasToJournal").onclick = () => { setView("journal"); $("jrText").focus(); };
 $("prev").onclick = () => loadDate(addDays(current, view === "week" ? -7 : -1));
 $("next").onclick = () => loadDate(addDays(current, view === "week" ? 7 : 1));

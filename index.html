@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a8843f'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Libre+Caslon+Text:ital@1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Jost:wght@400;500;600;700&family=Libre+Caslon+Text:ital@1&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -44,30 +44,43 @@
           <button role="tab" id="tabOnePercent" aria-selected="false" title="Die 1%-Methode">1&nbsp;%</button>
         </nav>
       </div>
-      <div class="datenav">
-        <button id="prev" class="btn icon" aria-label="Zurück">‹</button>
-        <input type="date" id="datePick" aria-label="Datum wählen">
-        <button id="next" class="btn icon" aria-label="Weiter">›</button>
-        <button id="today" class="btn">Heute</button>
-      </div>
-      <div class="account">
-        <details class="menu timer" id="timerMenu">
-          <summary class="btn" aria-label="Timer"><span aria-hidden="true">⏱</span> <span id="timerLabel">Timer</span></summary>
-          <div class="menu-pop timer-pop" id="timerPop"></div>
-        </details>
-        <span id="status" class="status" aria-live="polite"></span>
-        <details class="menu">
-          <summary class="btn" aria-label="Konto und Daten"><span id="userName">Konto</span> ▾</summary>
-          <div class="menu-pop">
-            <div id="userInfo" class="sub"></div>
-            <button id="exportBtn" class="btn">Daten exportieren (JSON)</button>
-            <label class="btn file">Daten importieren <input type="file" id="importFile" accept="application/json" hidden></label>
-            <button id="logoutBtn" class="btn">Abmelden</button>
-          </div>
-        </details>
-      </div>
+      <nav class="zonenav" aria-label="Bereiche der Tagesseite">
+        <a href="#zoneAm" class="z-am"><i></i>Fokus</a>
+        <span class="sep"></span>
+        <a href="#planBox" class="z-day"><i></i>Zeitplan</a>
+        <a href="#todoBox" class="z-day"><i></i>Aufgaben</a>
+        <a href="#apptBox" class="z-day"><i></i>Termine</a>
+        <span class="sep"></span>
+        <a href="#zoneEve" class="z-eve"><i></i>Abend</a>
+      </nav>
     </div>
+    <div class="timer-pill" id="timerPill" hidden role="status"><span class="tp-time"></span><span class="tp-name"></span><button type="button" data-tp="pause" aria-label="Pausieren">⏸</button><button type="button" data-tp="stop" aria-label="Timer beenden">×</button></div>
+    <div class="toast" id="toast" hidden><span id="toastText"></span><button class="btn small" id="toastUndo">Rückgängig</button></div>
   </header>
+  <div class="wrap top-inner tools">
+    <div class="datenav">
+      <button id="prev" class="btn icon" aria-label="Zurück">‹</button>
+      <input type="date" id="datePick" aria-label="Datum wählen">
+      <button id="next" class="btn icon" aria-label="Weiter">›</button>
+      <button id="today" class="btn">Heute</button>
+    </div>
+    <div class="account">
+      <details class="menu timer" id="timerMenu">
+        <summary class="btn" aria-label="Timer"><span aria-hidden="true">⏱</span> <span id="timerLabel">Timer</span></summary>
+        <div class="menu-pop timer-pop" id="timerPop"></div>
+      </details>
+      <span id="status" class="status" aria-live="polite"></span>
+      <details class="menu">
+        <summary class="btn" aria-label="Konto und Daten"><span id="userName">Konto</span> ▾</summary>
+        <div class="menu-pop">
+          <div id="userInfo" class="sub"></div>
+          <button id="exportBtn" class="btn">Daten exportieren (JSON)</button>
+          <label class="btn file">Daten importieren <input type="file" id="importFile" accept="application/json" hidden></label>
+          <button id="logoutBtn" class="btn">Abmelden</button>
+        </div>
+      </details>
+    </div>
+  </div>
 
   <!-- TAG: drei Bereiche nach Tageszeit – Ausrichten, Durch den Tag, Festhalten -->
   <main id="dayView" class="wrap view">
@@ -94,22 +107,12 @@
 
     <figure class="quote" id="quote" aria-label="Satz des Tages"></figure>
 
-    <nav class="zonenav" aria-label="Bereiche der Tagesseite">
-      <a href="#zoneAm" class="z-am"><i></i>Ausrichten</a>
-      <span class="sep"></span>
-      <a href="#planBox" class="z-day"><i></i>Zeitplan</a>
-      <a href="#todoBox" class="z-day"><i></i>Aufgaben</a>
-      <a href="#apptBox" class="z-day"><i></i>Termine</a>
-      <span class="sep"></span>
-      <a href="#zoneEve" class="z-eve"><i></i>Festhalten</a>
-    </nav>
-
     <!-- Ausrichten -->
     <section class="zone z-am" id="zoneAm" aria-labelledby="zoneAmH">
       <div class="zone-h"><h2 id="zoneAmH">Ausrichten</h2><span>Morgens, bevor der Tag losgeht</span></div>
       <div class="am-grid">
         <div class="focus" id="focusBox">
-          <div class="focus-lab"><span>Fokus heute · das Kuchenstück</span><em class="weekgoals" id="weekGoalsHint"></em></div>
+          <div class="focus-lab"><span>Mein Tagesfokus</span><em class="weekgoals" id="weekGoalsHint"></em></div>
           <div class="focus-row">
             <textarea id="focusText" data-k="focus.text" rows="2" aria-label="Tages-Fokus" placeholder="Die eine Sache, die heute zählt. Danach bin ich zufrieden und gestärkt für den Tag."></textarea>
             <label class="bigcheck"><input type="checkbox" id="focusDone" data-k="focus.done"><i aria-hidden="true"></i>Erledigt</label>
@@ -209,9 +212,9 @@
           <details class="fold card" data-fold="todo" open id="todoBox">
             <summary><span class="label">Aufgaben</span><span class="sub" id="todoCount"></span></summary>
             <div class="fold-body todo">
-              <h4>Sahnehaube <em>wichtig heute</em></h4>
+              <h4>Prioritäten <em>wichtig heute</em></h4>
               <div id="cream"></div>
-              <h4>Kirschen obendrauf <em>kleine Dinge</em></h4>
+              <h4>Optional <em>kleine Dinge</em></h4>
               <div id="cherries"></div>
               <h4>Weitere</h4>
               <div id="more"></div>
@@ -630,8 +633,6 @@
   </form>
 </dialog>
 
-<div class="timer-pill" id="timerPill" hidden role="status"><span class="tp-time"></span><span class="tp-name"></span><button type="button" data-tp="pause" aria-label="Pausieren">⏸</button><button type="button" data-tp="stop" aria-label="Timer beenden">×</button></div>
-<div class="toast" id="toast" hidden><span id="toastText"></span><button class="btn small" id="toastUndo">Rückgängig</button></div>
 
 <datalist id="ac-slot"></datalist>
 <datalist id="ac-todo"></datalist>
