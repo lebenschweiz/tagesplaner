@@ -24,7 +24,9 @@ export function period(kind, ref) {
   const d = parse(ref);
   if (kind === "week") {
     const from = mondayOf(ref), to = addDays(from, 6), kw = isoWeek(from);
-    return { kind, from, to, key: `${parse(from).getFullYear()}-W${pad(kw)}`, title: `KW ${kw} · ${fmtShort(from)} – ${fmtShort(to)}` };
+    // Der Donnerstag bestimmt das ISO-Wochenjahr, auch bei Beginn im Dezember.
+    const year = addDays(from, 3).slice(0, 4);
+    return { kind, from, to, key: `${year}-W${pad(kw)}`, title: `KW ${kw} / ${year} · ${fmtShort(from)} – ${fmtShort(to)}` };
   }
   if (kind === "month") {
     const from = iso(new Date(d.getFullYear(), d.getMonth(), 1)), to = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
@@ -34,6 +36,15 @@ export function period(kind, ref) {
 }
 const previous = p => period(p.kind, addDays(p.from, -1));
 const next = p => period(p.kind, addDays(p.to, 1));
+
+// Nur den Vergleich kürzen, nie den Zeitraum für die Navigation.
+export function comparisonPeriod(p, today) {
+  const prev = previous(p);
+  if (p.kind !== "month" || today < p.from || today >= p.to) return prev;
+  const cutoff = prev.from.slice(0, 8) + today.slice(8);
+  return { ...prev, to: cutoff < prev.to ? cutoff : prev.to };
+}
+
 function isoWeek(s) {
   const d = parse(s), wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() + 3 - wd);
   const jan4 = new Date(d.getFullYear(), 0, 4);
@@ -132,7 +143,7 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
   async function load() {
     const my = ++seq, store = getStore();
     if (cur && saveT) { clearTimeout(saveT); saveT = null; await saveNotes(); }
-    const p = period(kind, ref), pp = previous(p);
+    const t = today(), p = period(kind, ref), pp = comparisonPeriod(p, t);
     root.querySelectorAll("[data-rk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rk === kind)));
     root.querySelector("[data-rv=title]").textContent = p.title;
     root.querySelector("[data-rv=next]").disabled = next(p).from > today();
@@ -144,7 +155,7 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
       store.get("meta", noteId)
     ]);
     if (my !== seq) return;
-    const goals = getGoals(), map = getAreaMap(), t = today();
+    const goals = getGoals(), map = getAreaMap();
     const a = analyze(p, days || {}, weeks || {}, goals, map, t), b = analyze(pp, days || {}, weeks || {}, goals, map, t);
     cur = { noteId, notes: Object.fromEntries(QUESTIONS.map(([k]) => [k, (notes || {})[k] || ""])) };
     render(a, b, goals, t);
@@ -224,7 +235,9 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
     const wins = winsN ? `<ul class="rv-wins">${shown.map(w => `<li><button type="button" class="linkish" data-day="${w.date}">${parse(w.date).toLocaleDateString("de-CH", { day: "numeric", month: "short" })}</button> ${esc(w.text)}</li>`).join("")}</ul>${winsN > shown.length ? `<p class="sub">… und ${winsN - shown.length} weitere.</p>` : ""}`
       : `<p class="sub">In diesem Zeitraum sind noch keine Erfolge notiert. Das Erfolgsjournal findest du auf der Tagesseite unter „Festhalten“.</p>`;
 
-    body.innerHTML = tiles +
+    const comparison = a.p.kind === "month" && t < a.p.to
+      ? `<p class="sub">Vergleich: ${fmtShort(a.p.from)} – ${fmtShort(t)} mit ${fmtShort(b.p.from)} – ${fmtShort(b.p.to)}.</p>` : "";
+    body.innerHTML = comparison + tiles +
       `<section class="card rv-sec"><h2>Tageswert</h2>${a.tracked ? chart(a) : `<p class="sub">Noch keine erfassten Tage in diesem Zeitraum.</p>`}</section>` +
       `<section class="card rv-sec"><h2>Lebensbereiche</h2>
         <div class="rv-tablewrap"><table class="rv-areas"><thead><tr><th></th><th>Zeit gemacht</th><th>To-dos</th><th>Lebensrad Ø</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -265,7 +278,7 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
   async function paintFinance() {
     const host = root.querySelector("[data-rv=fin]");
     if (!host || !finance) return;
-    const p = period(kind, ref), pp = previous(p), my = seq;
+    const t = today(), p = period(kind, ref), pp = comparisonPeriod(p, t), my = seq;
     const st = await finance.ensure();
     if (my !== seq || !host.isConnected) return;
     const head = `<h2>Finanzen <small class="sub">aus dem Finanz Cockpit</small></h2>`;
@@ -279,7 +292,8 @@ export function createReview({ root, getStore, getGoals, getAreaMap, today, open
       try { finWords = ((await getStore().get("meta", "finance")) || {}).transferWords || []; } catch { finWords = []; }
       if (my !== seq || !host.isConnected) return;
     }
-    const t = today(), a = finance.summary(p.from, p.to, t, finWords), b = finance.summary(pp.from, pp.to, t, finWords);
+    const end = p.kind === "month" && t < p.to ? t : p.to;
+    const a = finance.summary(p.from, end, t, finWords), b = finance.summary(pp.from, pp.to, t, finWords);
     const prevName = { week: "Vorwoche", month: "Vormonat", year: "Vorjahr" }[p.kind];
     const ratePts = a.rate != null && b.rate != null ? (a.rate - b.rate) * 100 : null;
     const wDelta = a.wealthStart != null && a.wealthEnd != null ? a.wealthEnd - a.wealthStart : null;
